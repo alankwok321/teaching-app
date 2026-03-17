@@ -17,51 +17,54 @@
       <div class="topbar-auth" data-topbar-auth></div>
     </header>
 
-    <section class="hero" data-teacher-hero></section>
-
-    <section class="panel">
-      <div class="panel-header">
-        <div><span class="eyebrow">Teacher metrics</span><h2>班級總覽</h2></div>
-      </div>
-      <div class="metrics-grid" data-teacher-metrics></div>
-    </section>
-
-    <section class="grid-2">
-      <section class="panel">
-        <div class="panel-header">
-          <div><span class="eyebrow">Classrooms</span><h3>班級切換</h3></div>
+    <section class="teacher-dashboard-layout">
+      <aside class="panel teacher-sidebar">
+        <div class="panel-header"><div><span class="eyebrow">Classrooms</span><h2>班級切換</h2></div></div>
+        <div class="teacher-sidebar-tools">
+          <input type="search" placeholder="搜尋班級或學生" data-teacher-search />
+          <select data-teacher-sort>
+            <option value="name">依姓名</option>
+            <option value="mastery-asc">Mastery 低到高</option>
+            <option value="xp-desc">XP 高到低</option>
+          </select>
         </div>
-        <div class="list-grid" data-classroom-list></div>
-      </section>
+        <div class="teacher-sidebar-section" data-classroom-list></div>
+        <div class="panel-header" style="margin-top:12px;"><div><span class="eyebrow">Students</span><h3>焦點學生</h3></div></div>
+        <div class="teacher-sidebar-section" data-student-cards></div>
+      </aside>
 
-      <section class="panel">
-        <div class="panel-header">
-          <div><span class="eyebrow">Students</span><h3>焦點學生</h3></div>
-        </div>
-        <div class="list-grid" data-student-cards></div>
-      </section>
-    </section>
+      <section class="teacher-main-column">
+        <section class="hero" data-teacher-hero></section>
 
-    <section class="grid-2">
-      <section class="panel">
-        <div class="panel-header">
-          <div><span class="eyebrow">Lesson loop</span><h3>AI 教學流程</h3></div>
-          <div>
-            <span class="muted" data-loop-mode></span>
-            <button class="button button-primary" data-run-loop>產生 lesson loop</button>
+        <section class="panel">
+          <div class="panel-header">
+            <div><span class="eyebrow">Teacher metrics</span><h2>班級總覽</h2></div>
           </div>
-        </div>
-        <div data-loop-output></div>
-      </section>
+          <div class="metrics-grid" data-teacher-metrics></div>
+        </section>
 
-      <section class="panel">
-        <div class="panel-header">
-          <div><span class="eyebrow">Teacher summary</span><h3>本輪重點</h3></div>
-        </div>
-        <ol data-teacher-summary></ol>
-        <h4>建議題組</h4>
-        <ul data-assignment></ul>
-        <p class="muted" data-insight></p>
+        <section class="grid-2">
+          <section class="panel">
+            <div class="panel-header">
+              <div><span class="eyebrow">Lesson loop</span><h3>AI 教學流程</h3></div>
+              <div>
+                <span class="muted" data-loop-mode></span>
+                <button class="button button-primary" data-run-loop>產生 lesson loop</button>
+              </div>
+            </div>
+            <div data-loop-output></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div><span class="eyebrow">Teacher summary</span><h3>本輪重點</h3></div>
+            </div>
+            <ol data-teacher-summary></ol>
+            <h4>建議題組</h4>
+            <ul data-assignment></ul>
+            <p class="muted" data-insight></p>
+          </section>
+        </section>
       </section>
     </section>
 

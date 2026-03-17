@@ -84,6 +84,8 @@
   let adminUsersError = '';
   let studentSearchTerm = '';
   let studentSortMode = 'name';
+  let teacherSearchTerm = '';
+  let teacherSortMode = 'name';
   let adminUserSearchTerm = '';
   let adminUserSortMode = 'name';
   let firestoreState = {
@@ -361,7 +363,8 @@
 
     if (hero) {
       if (firestoreState.mode === 'live' && firestoreState.classroom) {
-        hero.innerHTML = `<div class="hero-copy"><span class="eyebrow">Teacher OS</span><h1>${escapeHtml(firestoreState.classroom.name || 'Classroom')}</h1><p>目前顯示真實班級資料。</p></div>`;
+        const focusedStudent = firestoreState.students.find((item) => item.id === state.currentStudentId) || null;
+        hero.innerHTML = `<div class="hero-copy"><span class="eyebrow">Teacher OS</span><h1>${escapeHtml(firestoreState.classroom.name || 'Classroom')}</h1><p>目前顯示真實班級資料。${focusedStudent ? ` 焦點學生：${escapeHtml(focusedStudent.name || focusedStudent.id || '')}` : ''}</p></div>`;
       } else if (firestoreState.mode === 'error') {
         hero.innerHTML = `<div class="hero-copy"><span class="eyebrow">Teacher OS</span><h1>資料載入失敗</h1><p>${escapeHtml(firestoreState.error)}</p></div>`;
       } else {
@@ -375,16 +378,73 @@
         : emptyCard('尚無 metrics', '目前沒有班級指標資料。');
     }
 
-    if (classrooms) {
-      classrooms.innerHTML = firestoreState.classrooms.length
-        ? firestoreState.classrooms.map((c) => `<article class="list-card"><strong>${escapeHtml(c.name || c.id || 'Unnamed classroom')}</strong><span>${escapeHtml(c.grade || '')}</span></article>`).join('')
-        : emptyCard('尚無班級', 'Firestore 尚未提供可顯示的 classrooms。');
-    }
+    if (classrooms || students) {
+      const teacherSearchInput = document.querySelector('[data-teacher-search]');
+      const teacherSortSelect = document.querySelector('[data-teacher-sort]');
+      if (teacherSearchInput) {
+        teacherSearchInput.value = teacherSearchTerm;
+        teacherSearchInput.oninput = () => {
+          teacherSearchTerm = teacherSearchInput.value || '';
+          renderTeacher();
+        };
+      }
+      if (teacherSortSelect) {
+        teacherSortSelect.value = teacherSortMode;
+        teacherSortSelect.onchange = () => {
+          teacherSortMode = teacherSortSelect.value || 'name';
+          renderTeacher();
+        };
+      }
 
-    if (students) {
-      students.innerHTML = firestoreState.students.length
-        ? firestoreState.students.map((s) => `<article class="list-card"><strong>${escapeHtml(s.name || s.id || 'Unnamed student')}</strong><span>${escapeHtml(s.summary?.weaknessLabel || s.weaknessLabel || 'No summary')}</span></article>`).join('')
-        : emptyCard('尚無學生', '這個班級目前沒有 student records。');
+      const normalizedTerm = teacherSearchTerm.trim().toLowerCase();
+      const visibleClassrooms = firestoreState.classrooms.filter((item) => {
+        if (!normalizedTerm) return true;
+        const haystack = `${item.name || ''} ${item.id || ''} ${item.grade || ''}`.toLowerCase();
+        return haystack.includes(normalizedTerm);
+      });
+
+      let visibleStudents = firestoreState.students.filter((item) => {
+        if (!normalizedTerm) return true;
+        const haystack = `${item.name || ''} ${item.id || ''} ${item.summary?.weaknessLabel || item.weaknessLabel || ''}`.toLowerCase();
+        return haystack.includes(normalizedTerm);
+      });
+
+      visibleStudents = visibleStudents.sort((a, b) => {
+        if (teacherSortMode === 'xp-desc') return Number(b.summary?.xp ?? b.xp ?? 0) - Number(a.summary?.xp ?? a.xp ?? 0);
+        if (teacherSortMode === 'mastery-asc') return Number(a.summary?.mastery ?? a.mastery ?? 0) - Number(b.summary?.mastery ?? b.mastery ?? 0);
+        return String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''));
+      });
+
+      if (classrooms) {
+        classrooms.innerHTML = visibleClassrooms.length
+          ? visibleClassrooms.map((c) => `<button type="button" class="list-card teacher-nav-card ${(c.id || c.name) === (state.currentClassroomId || firestoreState.classroom?.id || firestoreState.classroom?.name) ? 'active' : ''}" data-classroom-switch="${escapeHtml(c.id || c.name || '')}"><strong>${escapeHtml(c.name || c.id || 'Unnamed classroom')}</strong><span>${escapeHtml(c.grade || '')}</span></button>`).join('')
+          : emptyCard('尚無班級', 'Firestore 尚未提供可顯示的 classrooms。');
+        classrooms.querySelectorAll('[data-classroom-switch]').forEach((btn) => {
+          btn.onclick = async () => {
+            state.currentClassroomId = btn.getAttribute('data-classroom-switch') || null;
+            saveState(state);
+            await syncFirestoreState();
+            renderTeacher();
+          };
+        });
+      }
+
+      if (students) {
+        students.innerHTML = visibleStudents.length
+          ? visibleStudents.map((s) => {
+              const mastery = Number(s.summary?.mastery ?? s.mastery ?? 0);
+              const needsAttention = mastery < 75;
+              return `<button type="button" class="list-card teacher-nav-card ${s.id === state.currentStudentId ? 'active' : ''} ${needsAttention ? 'attention' : ''}" data-teacher-student-switch="${escapeHtml(s.id || '')}"><strong>${escapeHtml(s.name || s.id || 'Unnamed student')}</strong><span>${escapeHtml(s.summary?.weaknessLabel || s.weaknessLabel || 'No summary')}</span><p>Lv ${escapeHtml(s.summary?.level ?? s.currentLevel ?? '—')} · XP ${escapeHtml(s.summary?.xp ?? s.xp ?? '—')} · Mastery ${escapeHtml(mastery || '—')}%</p></button>`;
+            }).join('')
+          : emptyCard('尚無學生', '這個班級目前沒有 student records。');
+        students.querySelectorAll('[data-teacher-student-switch]').forEach((btn) => {
+          btn.onclick = () => {
+            state.currentStudentId = btn.getAttribute('data-teacher-student-switch') || null;
+            saveState(state);
+            renderTeacher();
+          };
+        });
+      }
     }
 
     if (teacherSummary) {

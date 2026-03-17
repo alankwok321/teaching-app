@@ -256,14 +256,16 @@ button.list-card:focus-visible { outline: 2px solid rgba(47,208,255,.75); outlin
 }
 .toast.show { opacity: 1; transform: translateY(0); }
 @media (max-width: 980px) {
-  .hero, .chat-shell, .grid-2, .grid-3, .metrics-grid, .heatmap, .auth-shell, .admin-toolbar, .student-data-layout, .student-snapshot-grid, .student-dashboard-layout, .admin-layout { grid-template-columns: 1fr; }
+  .hero, .chat-shell, .grid-2, .grid-3, .metrics-grid, .heatmap, .auth-shell, .admin-toolbar, .student-data-layout, .student-snapshot-grid, .student-dashboard-layout, .teacher-dashboard-layout, .admin-layout { grid-template-columns: 1fr; }
   .topbar { flex-direction: column; align-items: flex-start; }
   .student-sidebar,
+  .teacher-sidebar,
   .admin-layout > .panel:first-child {
     position: static;
     max-height: none;
   }
   .student-sidebar-list,
+  .teacher-sidebar-section,
   .admin-user-list {
     max-height: none;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -282,6 +284,46 @@ button.list-card:focus-visible { outline: 2px solid rgba(47,208,255,.75); outlin
 .data-source-badge.live { background: rgba(42,210,129,.14); border-color: rgba(42,210,129,.34); color: #d9ffec; }
 .data-source-badge.fallback { background: rgba(255,184,77,.12); border-color: rgba(255,184,77,.28); color: #ffe1b1; }
 .data-source-highlight { margin: 12px 0 0; color: var(--text); }
+.teacher-dashboard-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.teacher-sidebar {
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 40px);
+  overflow: hidden;
+}
+.teacher-sidebar-tools {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.teacher-sidebar-section {
+  display: grid;
+  gap: 12px;
+  max-height: calc(100vh - 360px);
+  overflow: auto;
+  padding-right: 4px;
+}
+.teacher-main-column {
+  min-width: 0;
+}
+.teacher-nav-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.teacher-nav-card.attention {
+  border-color: rgba(255,184,77,.34);
+  background: linear-gradient(180deg, rgba(255,184,77,.10), rgba(255,255,255,.04));
+}
+.teacher-nav-card p {
+  color: var(--muted);
+  margin: 0;
+}
 .student-dashboard-layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
