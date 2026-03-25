@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>題庫 — QuestClass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css" />
+  <style>
+    /* ── Page-specific overrides ── */
+    .qb-filters {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 640px) {
+      .qb-filters { grid-template-columns: 1fr 1fr; }
+      .qb-filters input { grid-column: 1 / -1; }
+    }
+    .qb-filters input,
+    .qb-filters select { width: auto; min-width: 0; font-size: 13px; padding: 10px 12px; }
+
+    .qb-list { display: grid; gap: 10px; }
+
+    .qb-row {
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: background 120ms, border-color 120ms;
+    }
+    .qb-row:hover { background: rgba(111,125,255,.10); border-color: rgba(111,125,255,.30); }
+    .qb-row.open { background: rgba(111,125,255,.12); border-color: rgba(111,125,255,.40); }
+
+    .qb-row-top { display: flex; gap: 12px; align-items: flex-start; }
+    .qb-row-text {
+      flex: 1; font-weight: 800; font-size: 14px; color: var(--text);
+      line-height: 1.4; min-width: 0;
+    }
+    .qb-row-meta {
+      display: flex; gap: 8px; margin-top: 8px;
+      flex-wrap: wrap; align-items: center;
+    }
+
+    .type-badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .type-TRUE_FALSE   { background: rgba(45,210,129,.18); color: #2dd281; }
+    .type-MULTIPLE_CHOICE { background: rgba(111,125,255,.20); color: #a5b0ff; }
+    .type-FILL_IN_BLANK{ background: rgba(255,184,77,.18);  color: #ffb84d; }
+    .type-MATCHING     { background: rgba(47,208,255,.18);  color: #2fd0ff; }
+    .type-SHORT_ANSWER { background: rgba(255,109,125,.16); color: #ff8d9a; }
+    .type-LONG_ANSWER  { background: rgba(200,130,255,.18); color: #d8a8ff; }
+
+    .level-badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800;
+      background: rgba(255,255,255,.10); color: var(--muted);
+    }
+    .pts-badge { font-size: 11px; font-weight: 700; color: var(--muted); margin-left: auto; }
+    .topic-tag { font-size: 11px; font-weight: 700; color: var(--muted); }
+
+    /* Expanded preview */
+    .qb-preview {
+      margin-top: 14px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .qb-row.open .qb-preview { display: block; }
+    .qb-preview-q { font-weight: 700; font-size: 14px; color: var(--text); margin-bottom: 12px; line-height: 1.5; }
+    .qb-option { padding: 7px 10px; border-radius: 10px; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+    .qb-option.correct { background: rgba(45,210,129,.14); color: #2dd281; }
+    .qb-option.wrong   { background: rgba(255,255,255,.05); color: var(--muted); }
+    .qb-answer-label { font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+    .qb-answer-val { font-size: 14px; font-weight: 700; color: var(--text); }
+    .qb-pair-row { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--text); }
+    .qb-pair-arrow { color: var(--muted); }
+
+    .empty-state {
+      text-align: center; padding: 64px 0;
+      color: var(--muted); font-weight: 700;
+    }
+    .empty-state .icon { font-size: 42px; margin-bottom: 14px; }
+    .empty-state .title { font-size: 16px; font-weight: 900; color: var(--text); margin-bottom: 6px; }
+
+    .stats-bar {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      margin-bottom: 14px; text-align: right;
+    }
+
+    .panel-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .panel-header h2 { margin: 0; font-size: 18px; font-weight: 900; color: var(--text); }
+    .panel-header .eyebrow { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; display: block; margin-bottom: 3px; }
+    .panel-header-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    #classroom-select { width: auto; min-width: 200px; font-size: 13px; padding: 10px 14px; }
+  </style>
+</head>
+<body data-page="teacher-question-bank">
+<main>
+  <header class="topbar">
+    <div class="brand">🎯 QuestClass</div>
+    <nav class="nav">
+      <a href="/teacher" class="nav-link">教師主頁</a>
+      <a href="/teacher-question-bank" class="nav-link active">題庫</a>
+    </nav>
+    <div class="topbar-auth" id="auth-status"></div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <span class="eyebrow">Question Bank</span>
+        <h2>題庫</h2>
+      </div>
+      <div class="panel-header-right">
+        <select id="classroom-select">
+          <option value="">載入班級中…</option>
+        </select>
+        <button class="button button-ghost" id="refresh-btn" disabled>重新整理</button>
+      </div>
+    </div>
+
+    <div class="qb-filters">
+      <input type="search" id="search-input" placeholder="🔍 搜尋題目或主題…" />
+      <select id="type-select">
+        <option value="">全部題型</option>
+        <option value="TRUE_FALSE">是非題</option>
+        <option value="MULTIPLE_CHOICE">選擇題</option>
+        <option value="FILL_IN_BLANK">填空題</option>
+        <option value="MATCHING">配對題</option>
+        <option value="SHORT_ANSWER">簡答題</option>
+        <option value="LONG_ANSWER">申論題</option>
+      </select>
+      <select id="level-select">
+        <option value="">全部年級</option>
+        <option>P1</option><option>P2</option><option>P3</option>
+        <option>P4</option><option>P5</option><option>P6</option>
+        <option>S1</option><option>S2</option><option>S3</option>
+        <option>S4</option><option>S5</option><option>S6</option>
+      </select>
+    </div>
+
+    <div class="stats-bar" id="stats-bar" style="display:none"></div>
+    <div id="qb-list-wrap">
+      <div class="empty-state">
+        <div class="icon">📚</div>
+        <div class="title">請先選擇班級</div>
+        <div>選擇班級後載入題庫</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/js/firebase-config.js"></script>
+<script src="/js/firebase-bridge.js"></script>
+<script>
+(async () => {
+  // ── Auth status ──────────────────────────────────────────────────────────
+  const authEl = document.getElementById('auth-status');
+  async function refreshAuthStatus() {
+    try {
+      const check = await window.QuestClassFirebase?._requireSignedIn?.();
+      if (check?.ok) {
+        const me = check.me || {};
+        const name = me.displayName || me.email || check.authUser?.email || '已登入';
+        authEl.innerHTML = `<span style="font-size:13px;font-weight:700;color:var(--muted)">${name}</span>`;
+      } else {
+        authEl.innerHTML = `<a href="/" class="button button-ghost" style="font-size:12px">登入</a>`;
+      }
+    } catch { authEl.innerHTML = ''; }
+  }
+  refreshAuthStatus();
+
+  // ── State ────────────────────────────────────────────────────────────────
+  let allItems = [];
+  let openId = null;
+
+  const classroomSel = document.getElementById('classroom-select');
+  const refreshBtn   = document.getElementById('refresh-btn');
+  const searchInput  = document.getElementById('search-input');
+  const typeSel      = document.getElementById('type-select');
+  const levelSel     = document.getElementById('level-select');
+  const listWrap     = document.getElementById('qb-list-wrap');
+  const statsBar     = document.getElementById('stats-bar');
+
+  // ── Type helpers ─────────────────────────────────────────────────────────
+  function typeLabel(t) {
+    return { TRUE_FALSE:'是非題', MULTIPLE_CHOICE:'選擇題', FILL_IN_BLANK:'填空題',
+             MATCHING:'配對題', SHORT_ANSWER:'簡答題', LONG_ANSWER:'申論題' }[t] || t || '—';
+  }
+  function typeBadge(t) {
+    const cls = 'type-badge type-' + (t || '');
+    return `<span class="${cls}">${typeLabel(t)}</span>`;
+  }
+
+  // ── Render preview content ────────────────────────────────────────────────
+  function renderPreview(it) {
+    const t = String(it.type || '').toUpperCase();
+    let html = `<div class="qb-preview-q">${escHtml(it.question_text || it.prompt || '（無題目）')}</div>`;
+
+    if (t === 'MULTIPLE_CHOICE' && Array.isArray(it.options)) {
+      it.options.forEach(o => {
+        const cls = o.is_correct ? 'qb-option correct' : 'qb-option wrong';
+        const mark = o.is_correct ? '✓ ' : '';
+        html += `<div class="${cls}">${escHtml(mark + (o.id || '') + '. ' + (o.text || ''))}</div>`;
+      });
+    } else if (t === 'TRUE_FALSE') {
+      const ans = it.correct_answer === true ? '✓ 正確（True）' : it.correct_answer === false ? '✗ 錯誤（False）' : '—';
+      html += `<div class="qb-answer-label">答案</div><div class="qb-answer-val">${ans}</div>`;
+    } else if (t === 'FILL_IN_BLANK' && Array.isArray(it.blanks)) {
+      html += `<div class="qb-answer-label">答案</div>`;
+      it.blanks.forEach((b, i) => {
+        const accepted = Array.isArray(b.accepted) ? b.accepted.join(' / ') : (b.accepted || '');
+        html += `<div class="qb-answer-val">空格 ${i + 1}：${escHtml(accepted)}</div>`;
+      });
+    } else if (t === 'MATCHING' && Array.isArray(it.pairs)) {
+      it.pairs.forEach(p => {
+        html += `<div class="qb-pair-row">
+          <span>${escHtml(p.prompt || '')}</span>
+          <span class="qb-pair-arrow">→</span>
+          <span>${escHtml(p.match || '')}</span>
+        </div>`;
+      });
+    } else if ((t === 'SHORT_ANSWER' || t === 'LONG_ANSWER') && it.ideal_answer) {
+      html += `<div class="qb-answer-label">參考答案</div><div class="qb-answer-val">${escHtml(it.ideal_answer)}</div>`;
+      if (it.grading_rubric) {
+        html += `<div class="qb-answer-label" style="margin-top:10px">評分標準</div><div class="qb-answer-val">${escHtml(it.grading_rubric)}</div>`;
+      }
+    }
+    return html;
+  }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Render list ──────────────────────────────────────────────────────────
+  function render() {
+    const sq = searchInput.value.trim().toLowerCase();
+    const sy = typeSel.value.toUpperCase();
+    const sl = levelSel.value.toUpperCase();
+
+    const filtered = allItems.filter(it => {
+      const text = ((it.question_text || it.prompt || '') + ' ' + (it.topic || '')).toLowerCase();
+      if (sq && !text.includes(sq)) return false;
+      if (sy && String(it.type || '').toUpperCase() !== sy) return false;
+      if (sl && String(it.target_level || '').toUpperCase() !== sl) return false;
+      return true;
+    });
+
+    statsBar.style.display = allItems.length ? 'block' : 'none';
+    statsBar.textContent = `顯示 ${filtered.length} / ${allItems.length} 題`;
+
+    if (!filtered.length) {
+      listWrap.innerHTML = `<div class="empty-state">
+        <div class="icon">${allItems.length ? '🔍' : '📭'}</div>
+        <div class="title">${allItems.length ? '找不到符合條件的題目' : '此班級尚無題目'}</div>
+        <div>${allItems.length ? '請嘗試調整篩選條件' : '前往 questclass 題庫頁新增題目'}</div>
+      </div>`;
+      return;
+    }
+
+    listWrap.innerHTML = `<div class="qb-list">${filtered.map(it => {
+      const isOpen = openId === it.id;
+      return `<div class="qb-row${isOpen ? ' open' : ''}" data-id="${escHtml(it.id)}">
+        <div class="qb-row-top">
+          <div class="qb-row-text">${escHtml(it.question_text || it.prompt || '（無題目）')}</div>
+        </div>
+        <div class="qb-row-meta">
+          ${typeBadge(it.type)}
+          ${it.topic ? `<span class="topic-tag">${escHtml(it.topic)}</span>` : ''}
+          ${it.target_level ? `<span class="level-badge">${escHtml(it.target_level)}</span>` : ''}
+          <span class="pts-badge">${it.points || 1} 分</span>
+        </div>
+        <div class="qb-preview">${renderPreview(it)}</div>
+      </div>`;
+    }).join('')}</div>`;
+
+    // Toggle on click
+    listWrap.querySelectorAll('.qb-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const id = row.dataset.id;
+        openId = openId === id ? null : id;
+        render();
+      });
+    });
+  }
+
+  // ── Load question bank ────────────────────────────────────────────────────
+  async function loadBank() {
+    const cid = classroomSel.value;
+    if (!cid) { allItems = []; render(); return; }
+    listWrap.innerHTML = `<div class="empty-state"><div class="icon" style="font-size:28px">⏳</div><div>載入中…</div></div>`;
+    statsBar.style.display = 'none';
+    try {
+      const res = await window.QuestClassFirebase?.listQuestionBank?.(cid, 200);
+      allItems = Array.isArray(res?.items) ? res.items : [];
+      openId = null;
+    } catch (e) {
+      allItems = [];
+      listWrap.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><div class="title">載入失敗</div><div>${escHtml(e.message)}</div></div>`;
+      return;
+    }
+    render();
+  }
+
+  // ── Load classrooms ──────────────────────────────────────────────────────
+  async function loadClassrooms() {
+    try {
+      const res = await window.QuestClassFirebase?.listClassrooms?.();
+      const classrooms = Array.isArray(res?.classrooms) ? res.classrooms : [];
+      classroomSel.innerHTML = `<option value="">選擇班級…</option>` +
+        classrooms.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.name || c.id)}</option>`).join('');
+      refreshBtn.disabled = false;
+      if (classrooms.length) {
+        classroomSel.value = classrooms[0].id;
+        await loadBank();
+      }
+    } catch (e) {
+      classroomSel.innerHTML = `<option value="">載入班級失敗</option>`;
+    }
+  }
+
+  // ── Events ───────────────────────────────────────────────────────────────
+  classroomSel.addEventListener('change', loadBank);
+  refreshBtn.addEventListener('click', loadBank);
+  searchInput.addEventListener('input', render);
+  typeSel.addEventListener('change', render);
+  levelSel.addEventListener('change', render);
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  await loadClassrooms();
+})();
+</script>
+</body>
+</html>

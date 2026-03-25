@@ -445,6 +445,27 @@ window.QuestClassFirebase = {
     }
   },
 
+  async listQuestionBank(classroomId = '', limit = 200) {
+    const check = await this._requireSignedIn();
+    if (!check.ok) return { ok: false, error: check.error, items: [] };
+    const { db, sdk } = check.ready;
+    const cid = String(classroomId || '').trim();
+    if (!cid) return { ok: true, items: [] };
+    try {
+      const q = sdk.query(
+        sdk.collection(db, 'questionBank'),
+        sdk.where('classroomId', '==', cid),
+        sdk.orderBy('updatedAt', 'desc'),
+        sdk.limit(limit)
+      );
+      const snap = await sdk.getDocs(q);
+      const items = snap.docs.map((d) => this._docData(d)).filter(Boolean);
+      return { ok: true, items };
+    } catch (error) {
+      return { ok: false, error: error?.message || 'List question bank failed', items: [] };
+    }
+  },
+
   async listClassrooms() {
     const check = await this._requireSignedIn();
     if (!check.ok) return { ok: false, error: check.error, classrooms: [] };

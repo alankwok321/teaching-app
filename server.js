@@ -144,7 +144,8 @@ const pageMap = {
   '/student': 'student.html',
   '/chat': 'chat.html',
   '/analytics': 'analytics.html',
-  '/admin': 'admin.html'
+  '/admin': 'admin.html',
+  '/teacher-question-bank': 'teacher-question-bank.html'
 };
 
 app.get('*', (req, res) => {
